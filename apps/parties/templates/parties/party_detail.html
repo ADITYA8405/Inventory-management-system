@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+{# Shared by suppliers and customers; `kind` describes which (see views.PartyKind). #}
+
+{% block title %}{{ record.name }} · Inventory Management{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url kind.urls.list %}">{{ kind.verbose_name_plural|capfirst }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ record.name }}</li>
+  </ol>
+</nav>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">{{ record.name }}</h1>
+        {% include "products/_status_badge.html" with active=record.is_active %}
+      </div>
+      {% if can_manage %}
+        <div class="d-flex gap-2">
+          <a class="btn btn-outline-primary" href="{% url kind.urls.edit record.pk %}">Edit</a>
+          {% if record.is_active %}
+            <form method="post" action="{% url kind.urls.deactivate record.pk %}"
+                  data-confirm="Deactivate “{{ record.name }}”? It can't be used for new transactions; its history is kept.">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger">Deactivate</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <dl class="row mb-0">
+      {% if kind.has_contact_person %}
+        <dt class="col-sm-4 col-lg-3">Contact person</dt>
+        <dd class="col-sm-8 col-lg-9">{{ record.contact_person|default:"—" }}</dd>
+      {% endif %}
+      <dt class="col-sm-4 col-lg-3">Email</dt>
+      <dd class="col-sm-8 col-lg-9">{% if record.email %}<a href="mailto:{{ record.email }}">{{ record.email }}</a>{% else %}—{% endif %}</dd>
+      <dt class="col-sm-4 col-lg-3">Phone</dt>
+      <dd class="col-sm-8 col-lg-9">{{ record.phone|default:"—" }}</dd>
+      <dt class="col-sm-4 col-lg-3">Address</dt>
+      <dd class="col-sm-8 col-lg-9">{{ record.address|linebreaksbr|default:"—" }}</dd>
+      <dt class="col-sm-4 col-lg-3">Notes</dt>
+      <dd class="col-sm-8 col-lg-9">{{ record.notes|linebreaksbr|default:"—" }}</dd>
+      <dt class="col-sm-4 col-lg-3">Last updated</dt>
+      <dd class="col-sm-8 col-lg-9">{{ record.updated_at }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

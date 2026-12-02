@@ -1,0 +1,40 @@
+{# Date-range filter shared by the sales and purchase reports; adds a status select when `statuses` is given. #}
+<form method="get" class="card card-body shadow-sm mb-3" novalidate>
+  {% if form.non_field_errors or form.start.errors or form.end.errors %}
+    <div class="alert alert-danger py-2" role="alert">
+      {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+      {% for error in form.start.errors %}<div>{{ form.start.label }}: {{ error }}</div>{% endfor %}
+      {% for error in form.end.errors %}<div>{{ form.end.label }}: {{ error }}</div>{% endfor %}
+      <div class="small">Showing the current month instead.</div>
+    </div>
+  {% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-3">
+      <label class="form-label small mb-1" for="{{ form.start.id_for_label }}">{{ form.start.label }}</label>
+      {{ form.start }}
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label small mb-1" for="{{ form.end.id_for_label }}">{{ form.end.label }}</label>
+      {{ form.end }}
+    </div>
+    {% if statuses %}
+      <div class="col-12 col-md-3">
+        <label class="form-label small mb-1" for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+          {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <div class="col-12 col-md-auto d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Apply</button>
+      <a class="btn btn-link" href="{{ request.path }}">Reset</a>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-2 small">
+    <span class="text-body-secondary">Quick ranges:</span>
+    {% for label, start, end in presets %}
+      <a href="{% querystring start=start end=end page=None %}">{{ label }}</a>
+    {% endfor %}
+    <a href="{% querystring start='' end='' page=None %}">All dates</a>
+  </div>
+</form>

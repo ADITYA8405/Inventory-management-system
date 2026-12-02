@@ -1,0 +1,95 @@
+{% extends "products/layout.html" %}
+{% load money %}
+
+{% block title %}Products · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 mb-0">Products</h1>
+  {% if perms.products.add_product %}
+    <a class="btn btn-primary" href="{% url 'products:product_create' %}">Add product</a>
+  {% endif %}
+</div>
+
+<form method="get" class="row g-2 mb-3" role="search">
+  <div class="col-12 col-md">
+    <label class="visually-hidden" for="q">Search</label>
+    <input type="search" class="form-control" id="q" name="q" value="{{ query }}" placeholder="Search name or SKU">
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="visually-hidden" for="category">Category</label>
+    <select class="form-select" id="category" name="category">
+      <option value="">All categories</option>
+      {% for category in categories %}
+        <option value="{{ category.pk }}"{% if category.pk == category_id %} selected{% endif %}>{{ category.name }}{% if not category.is_active %} (inactive){% endif %}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if can_see_inactive %}
+    <div class="col-6 col-md-2">
+      <label class="visually-hidden" for="status">Status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="">All statuses</option>
+        <option value="active"{% if status == "active" %} selected{% endif %}>Active</option>
+        <option value="inactive"{% if status == "inactive" %} selected{% endif %}>Inactive</option>
+      </select>
+    </div>
+  {% endif %}
+  <div class="col-12 col-md-auto d-flex gap-2">
+    <button type="submit" class="btn btn-outline-primary">Filter</button>
+    {% if query or category_id or status %}<a class="btn btn-link" href="{% url 'products:product_list' %}">Clear</a>{% endif %}
+  </div>
+</form>
+
+{% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">SKU</th>
+          <th scope="col">Category</th>
+          {% if show_cost_price %}<th scope="col" class="text-end">Cost price</th>{% endif %}
+          <th scope="col" class="text-end">Selling price</th>
+          <th scope="col" class="text-end">In stock</th>
+          <th scope="col">Status</th>
+          {% if perms.products.change_product %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in page.object_list %}
+          <tr>
+            <td><a href="{% url 'products:product_detail' product.pk %}">{{ product.name }}</a></td>
+            <td><code>{{ product.sku }}</code></td>
+            <td>{{ product.category.name }}</td>
+            {% if show_cost_price %}<td class="text-end text-nowrap">{{ product.cost_price|inr }}</td>{% endif %}
+            <td class="text-end text-nowrap">{{ product.selling_price|inr }}</td>
+            <td class="text-end">{{ product.stock_quantity }}</td>
+            <td>{% include "products/_status_badge.html" with active=product.is_active %}</td>
+            {% if perms.products.change_product %}
+              <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'products:product_edit' product.pk %}">Edit</a></td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+    <nav aria-label="Product pages">
+      <ul class="pagination">
+        <li class="page-item{% if not page.has_previous %} disabled{% endif %}">
+          {% if page.has_previous %}<a class="page-link" href="{% querystring page=page.previous_page_number %}">Previous</a>{% else %}<span class="page-link">Previous</span>{% endif %}
+        </li>
+        <li class="page-item active" aria-current="page"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+        <li class="page-item{% if not page.has_next %} disabled{% endif %}">
+          {% if page.has_next %}<a class="page-link" href="{% querystring page=page.next_page_number %}">Next</a>{% else %}<span class="page-link">Next</span>{% endif %}
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+  <p class="small text-body-secondary">{{ page.paginator.count }} product{{ page.paginator.count|pluralize }}</p>
+{% else %}
+  <div class="alert alert-light border">No products found.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+{% load money %}
+
+{% block title %}Sales orders · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 mb-0">{% if sees_all %}Sales orders{% else %}My sales orders{% endif %}</h1>
+  {% if perms.sales.add_salesorder %}
+    <a class="btn btn-primary" href="{% url 'sales:sales_order_create' %}">New sale</a>
+  {% endif %}
+</div>
+
+<form method="get" class="row g-2 mb-3" role="search">
+  <div class="col-12 col-md">
+    <label class="visually-hidden" for="q">Search</label>
+    <input type="search" class="form-control" id="q" name="q" value="{{ query }}" placeholder="Search customer, “walk-in” or SO number">
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="visually-hidden" for="status">Status</label>
+    <select class="form-select" id="status" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if sees_all %}
+    <div class="col-6 col-md-auto d-flex align-items-center">
+      <div class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" id="mine" name="mine" value="1"{% if mine %} checked{% endif %}>
+        <label class="form-check-label" for="mine">Only mine</label>
+      </div>
+    </div>
+  {% endif %}
+  <div class="col-12 col-md-auto d-flex gap-2">
+    <button type="submit" class="btn btn-outline-primary">Filter</button>
+    {% if query or status or mine %}<a class="btn btn-link" href="{% url 'sales:sales_order_list' %}">Clear</a>{% endif %}
+  </div>
+</form>
+
+{% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Number</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Date</th>
+          {% if sees_all %}<th scope="col">Created by</th>{% endif %}
+          <th scope="col" class="text-end">Items</th>
+          <th scope="col" class="text-end">Total</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in page.object_list %}
+          <tr>
+            <td><a href="{% url 'sales:sales_order_detail' order.pk %}">{{ order.number }}</a></td>
+            <td>{% if order.customer %}{{ order.customer.name }}{% else %}<span class="text-body-secondary">Walk-in customer</span>{% endif %}</td>
+            <td class="text-nowrap">{{ order.order_date }}</td>
+            {% if sees_all %}<td>{{ order.created_by.get_username }}</td>{% endif %}
+            <td class="text-end">{{ order.item_count }}</td>
+            <td class="text-end text-nowrap">{{ order.order_total|inr }}</td>
+            <td>{% include "sales/_status_badge.html" with status=order.status %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+    <nav aria-label="Sales order pages">
+      <ul class="pagination">
+        <li class="page-item{% if not page.has_previous %} disabled{% endif %}">
+          {% if page.has_previous %}<a class="page-link" href="{% querystring page=page.previous_page_number %}">Previous</a>{% else %}<span class="page-link">Previous</span>{% endif %}
+        </li>
+        <li class="page-item active" aria-current="page"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+        <li class="page-item{% if not page.has_next %} disabled{% endif %}">
+          {% if page.has_next %}<a class="page-link" href="{% querystring page=page.next_page_number %}">Next</a>{% else %}<span class="page-link">Next</span>{% endif %}
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+  <p class="small text-body-secondary">{{ page.paginator.count }} sales order{{ page.paginator.count|pluralize }}</p>
+{% else %}
+  <div class="alert alert-light border">No sales orders found.</div>
+{% endif %}
+{% endblock %}

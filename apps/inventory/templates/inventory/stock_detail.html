@@ -1,0 +1,85 @@
+{% extends "layout.html" %}
+
+{% block title %}Stock · {{ product.name }} · Inventory Management{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'inventory:stock_list' %}">Inventory</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ product.sku }}</li>
+  </ol>
+</nav>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">{{ product.name }}</h1>
+        <code>{{ product.sku }}</code>{% if not product.is_active %} <span class="badge text-bg-secondary">Inactive product</span>{% endif %}
+      </div>
+      <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'products:product_detail' product.pk %}">Product details</a>
+        {% if perms.inventory.adjust_stockbalance %}
+          <a class="btn btn-primary" href="{% url 'inventory:stock_adjust' product.pk %}">Adjust stock</a>
+        {% endif %}
+      </div>
+    </div>
+    {% include "inventory/_stock_summary.html" %}
+  </div>
+</div>
+
+{% if show_ledger %}
+  <h2 class="h5 mt-4">Stock movements</h2>
+  {% if movements.object_list %}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle bg-body">
+        <thead>
+          <tr>
+            <th scope="col">Date and time</th>
+            <th scope="col">Type</th>
+            <th scope="col">Direction</th>
+            <th scope="col" class="text-end">Quantity</th>
+            <th scope="col">Order</th>
+            <th scope="col">Recorded by</th>
+            <th scope="col">Reason / notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for movement in movements.object_list %}
+            <tr>
+              <td class="text-nowrap">{{ movement.created_at }}</td>
+              <td>{{ movement.get_movement_type_display }}</td>
+              <td>{% if movement.is_inbound %}<span class="text-success">Incoming</span>{% else %}<span class="text-danger">Outgoing</span>{% endif %}</td>
+              <td class="text-end">{% if movement.is_inbound %}+{% else %}−{% endif %}{{ movement.quantity }}</td>
+              <td class="text-nowrap">
+                {% if movement.purchase_order_item_id %}
+                  {% with order=movement.purchase_order_item.purchase_order %}{% if perms.purchasing.view_purchaseorder %}<a href="{% url 'purchasing:purchase_order_detail' order.pk %}">{{ order.number }}</a>{% else %}{{ order.number }}{% endif %}{% endwith %}
+                {% elif movement.sales_order_item_id %}
+                  {% with order=movement.sales_order_item.sales_order %}{% if perms.sales.view_all_salesorders %}<a href="{% url 'sales:sales_order_detail' order.pk %}">{{ order.number }}</a>{% else %}{{ order.number }}{% endif %}{% endwith %}
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ movement.created_by.get_username }}</td>
+              <td>{{ movement.notes|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if movements.has_other_pages %}
+      <nav aria-label="Movement pages">
+        <ul class="pagination">
+          <li class="page-item{% if not movements.has_previous %} disabled{% endif %}">
+            {% if movements.has_previous %}<a class="page-link" href="{% querystring page=movements.previous_page_number %}">Newer</a>{% else %}<span class="page-link">Newer</span>{% endif %}
+          </li>
+          <li class="page-item active" aria-current="page"><span class="page-link">Page {{ movements.number }} of {{ movements.paginator.num_pages }}</span></li>
+          <li class="page-item{% if not movements.has_next %} disabled{% endif %}">
+            {% if movements.has_next %}<a class="page-link" href="{% querystring page=movements.next_page_number %}">Older</a>{% else %}<span class="page-link">Older</span>{% endif %}
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
+  {% else %}
+    <p class="text-body-secondary">No stock movements yet.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

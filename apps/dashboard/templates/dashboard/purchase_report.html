@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% load money %}
+
+{% block title %}Purchase report · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h1 class="h3 mb-1">Purchase report</h1>
+  <p class="text-body-secondary small mb-0">
+    By order date, using the unit costs saved on each order line.
+    <strong>Ordered value</strong> = quantity ordered × unit cost.
+    <strong>Received value</strong> = quantity received so far × unit cost (never counted for drafts).
+    Drafts are excluded unless you filter for them.
+  </p>
+</div>
+
+{% include "dashboard/_date_filter.html" %}
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-5 g-3 mb-3">
+  {% include "dashboard/_period_card.html" %}
+  {% include "dashboard/_stat_card.html" with label="Purchase orders" value=summary.count %}
+  {% include "dashboard/_stat_card.html" with label="Ordered value" value=summary.ordered_value|inr %}
+  {% include "dashboard/_stat_card.html" with label="Received value" value=summary.received_value|inr tone="success" %}
+  {% include "dashboard/_stat_card.html" with label="Not yet received" value=summary.outstanding_value|inr note="Ordered − received" %}
+</div>
+
+{% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Number</th>
+          <th scope="col">Supplier</th>
+          <th scope="col">Order date</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="text-end">Ordered value</th>
+          <th scope="col" class="text-end">Received value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in page.object_list %}
+          <tr>
+            <td><a href="{% url 'purchasing:purchase_order_detail' order.pk %}">{{ order.number }}</a></td>
+            <td>{{ order.supplier.name }}</td>
+            <td class="text-nowrap">{{ order.order_date|date:"j M Y" }}</td>
+            <td>{% include "purchasing/_status_badge.html" with status=order.status %}</td>
+            <td class="text-end text-nowrap">{{ order.ordered_value|inr }}</td>
+            <td class="text-end text-nowrap">{{ order.received_value|inr }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "dashboard/_pagination.html" with label="Purchase report pages" %}
+  <p class="small text-body-secondary">{{ page.paginator.count }} purchase order{{ page.paginator.count|pluralize }}</p>
+{% else %}
+  <div class="alert alert-light border">No purchase orders in this period.</div>
+{% endif %}
+{% endblock %}

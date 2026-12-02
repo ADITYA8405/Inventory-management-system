@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% comment %}
+  Shared header for the application screens. Each link is shown only to
+  users holding the matching view permission; the views enforce access
+  regardless.
+{% endcomment %}
+
+{% block body %}
+<header class="border-bottom bg-body">
+  <div class="container d-flex flex-wrap align-items-center gap-3 py-2">
+    <a class="fw-semibold text-decoration-none text-body" href="{% url 'home' %}">Inventory</a>
+    {% if perms.products.view_product %}<a class="link-secondary" href="{% url 'products:product_list' %}">Products</a>{% endif %}
+    {% if perms.products.view_category %}<a class="link-secondary" href="{% url 'products:category_list' %}">Categories</a>{% endif %}
+    {% if perms.products.view_product %}<a class="link-secondary" href="{% url 'inventory:stock_list' %}">Inventory</a>{% endif %}
+    {% if perms.parties.view_customer %}<a class="link-secondary" href="{% url 'parties:customer_list' %}">Customers</a>{% endif %}
+    {% if perms.parties.view_supplier %}<a class="link-secondary" href="{% url 'parties:supplier_list' %}">Suppliers</a>{% endif %}
+    {% if perms.sales.view_salesorder %}<a class="link-secondary" href="{% url 'sales:sales_order_list' %}">Sales</a>{% endif %}
+    {% if perms.purchasing.view_purchaseorder %}<a class="link-secondary" href="{% url 'purchasing:purchase_order_list' %}">Purchasing</a>{% endif %}
+    {% if perms.sales.view_salesorder or perms.purchasing.view_purchaseorder or perms.inventory.view_stockbalance %}
+      <div class="dropdown">
+        <button class="btn btn-link link-secondary p-0 text-decoration-none dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Reports</button>
+        <ul class="dropdown-menu">
+          {% if perms.sales.view_salesorder %}<li><a class="dropdown-item" href="{% url 'dashboard:sales_report' %}">Sales report</a></li>{% endif %}
+          {% if perms.purchasing.view_purchaseorder %}<li><a class="dropdown-item" href="{% url 'dashboard:purchase_report' %}">Purchase report</a></li>{% endif %}
+          {% if perms.inventory.view_stockbalance %}<li><a class="dropdown-item" href="{% url 'dashboard:inventory_report' %}">Inventory report</a></li>{% endif %}
+        </ul>
+      </div>
+    {% endif %}
+    <span class="ms-auto small text-body-secondary">{{ user.get_username }}</span>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-secondary">Sign out</button>
+    </form>
+  </div>
+</header>
+<main class="container py-4">
+  {% include "_messages.html" %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

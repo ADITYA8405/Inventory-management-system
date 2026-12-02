@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+
+{% block title %}{% if order %}Edit {{ order.number }}{% else %}New purchase order{% endif %} · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 60rem;">
+  <h1 class="h3 mb-3">{% if order %}Edit draft {{ order.number }}{% else %}New purchase order{% endif %}</h1>
+
+  {% if form.non_field_errors or formset.non_form_errors %}
+    <div class="alert alert-danger" role="alert">
+      {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+      {% for error in formset.non_form_errors %}<div>{{ error }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" class="card card-body shadow-sm" novalidate>
+    {% csrf_token %}
+    <div class="row">
+      <div class="col-md-6">{% include "_form_field.html" with field=form.supplier %}</div>
+      <div class="col-sm-6 col-md-3">{% include "_form_field.html" with field=form.order_date %}</div>
+      <div class="col-sm-6 col-md-3">{% include "_form_field.html" with field=form.expected_date %}</div>
+    </div>
+    {% include "_form_field.html" with field=form.notes %}
+
+    <h2 class="h5 mt-2">Items</h2>
+    <p class="small text-body-secondary mb-2">Leave the unit cost blank to use the product's current cost price; enter a price to record a negotiated one. Prices are kept as entered and never change with the product's cost later. Fill a blank row to add a product; save to get more rows.</p>
+    {{ formset.management_form }}
+    <div class="table-responsive">
+      <table class="table align-top mb-3">
+        <thead>
+          <tr>
+            <th scope="col" style="min-width: 16rem;">Product</th>
+            <th scope="col" style="width: 8rem;">Quantity</th>
+            <th scope="col" style="width: 10rem;">Unit cost (₹)</th>
+            <th scope="col" style="width: 5rem;">Remove</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item_form in formset %}
+            <tr>
+              <td>
+                {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+                {% for error in item_form.non_field_errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                <label class="visually-hidden" for="{{ item_form.product.id_for_label }}">Product</label>
+                {{ item_form.product }}
+                {% if item_form.product.errors %}<div class="invalid-feedback d-block" id="{{ item_form.product.auto_id }}_error">{% for e in item_form.product.errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+              </td>
+              <td>
+                <label class="visually-hidden" for="{{ item_form.quantity_ordered.id_for_label }}">Quantity</label>
+                {{ item_form.quantity_ordered }}
+                {% if item_form.quantity_ordered.errors %}<div class="invalid-feedback d-block" id="{{ item_form.quantity_ordered.auto_id }}_error">{% for e in item_form.quantity_ordered.errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+              </td>
+              <td>
+                <label class="visually-hidden" for="{{ item_form.unit_cost.id_for_label }}">Unit cost</label>
+                {{ item_form.unit_cost }}
+                {% if item_form.unit_cost.errors %}<div class="invalid-feedback d-block" id="{{ item_form.unit_cost.auto_id }}_error">{% for e in item_form.unit_cost.errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+              </td>
+              <td class="text-center">
+                {% if item_form.instance.pk %}
+                  <label class="visually-hidden" for="{{ item_form.DELETE.id_for_label }}">Remove</label>
+                  <input type="checkbox" class="form-check-input mt-2" name="{{ item_form.DELETE.html_name }}" id="{{ item_form.DELETE.id_for_label }}"{% if item_form.DELETE.value %} checked{% endif %}>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Save draft</button>
+      <a class="btn btn-link" href="{% if order %}{% url 'purchasing:purchase_order_detail' order.pk %}{% else %}{% url 'purchasing:purchase_order_list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

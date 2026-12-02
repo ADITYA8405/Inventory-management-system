@@ -1,0 +1,30 @@
+.git
+.github
+.gitignore
+.venv
+venv
+# Environment files at any depth. Only the root .env.example may enter the
+# build context; nested .env.example files stay excluded.
+**/.env
+**/.env.*
+!.env.example
+# "**/" so nested files are excluded too (Docker patterns are root-relative).
+**/*.pem
+**/*.key
+**/*.crt
+**/*.p12
+**/*.pfx
+**/*.log
+**/*.dump
+**/*.sql
+**/__pycache__
+**/*.py[cod]
+staticfiles
+media
+*.sqlite3
+.DS_Store
+.idea
+.vscode
+Dockerfile
+compose.yaml
+.dockerignore

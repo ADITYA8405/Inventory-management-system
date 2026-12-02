@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Access denied · Inventory Management{% endblock %}
+
+{% block body %}
+<main class="container py-5 text-center">
+  <h1 class="h3">Access denied</h1>
+  <p class="text-body-secondary">You don't have permission to view this page.</p>
+  <a class="btn btn-primary" href="{% url 'home' %}">Go to home page</a>
+</main>
+{% endblock %}

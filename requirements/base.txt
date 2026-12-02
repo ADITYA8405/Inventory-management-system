@@ -1,0 +1,6 @@
+# Runtime dependencies shared by every environment.
+Django==6.1.3
+psycopg[binary]==3.3.9
+django-environ==0.14.0
+# Login throttling (failed attempts tracked in PostgreSQL). No django-ipware: see AXES_CLIENT_IP_CALLABLE.
+django-axes==9.1.0

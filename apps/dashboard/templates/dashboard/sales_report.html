@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% load money %}
+
+{% block title %}Sales report · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h1 class="h3 mb-1">{% if sales_scope_all %}Sales report{% else %}My sales report{% endif %}</h1>
+  <p class="text-body-secondary small mb-0">
+    Confirmed sales only, dated by <strong>confirmation date</strong> (when the sale was confirmed, {{ time_zone }} time){% if not sales_scope_all %}, for orders you created{% endif %}.
+    The order date is shown for reference. Values use the prices saved on each order line; drafts and cancelled sales are excluded.
+  </p>
+</div>
+
+{% include "dashboard/_date_filter.html" %}
+
+<div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+  {% include "dashboard/_period_card.html" %}
+  {% include "dashboard/_stat_card.html" with label="Confirmed sales" value=summary.count %}
+  {% include "dashboard/_stat_card.html" with label="Total sales value" value=summary.value|inr %}
+</div>
+
+{% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Number</th>
+          <th scope="col">Confirmed</th>
+          <th scope="col">Order date</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Created by</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="text-end">Items</th>
+          <th scope="col" class="text-end">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in page.object_list %}
+          <tr>
+            <td><a href="{% url 'sales:sales_order_detail' order.pk %}">{{ order.number }}</a></td>
+            <td class="text-nowrap">{{ order.confirmed_at|date:"j M Y, H:i" }}</td>
+            <td class="text-nowrap">{{ order.order_date|date:"j M Y" }}</td>
+            <td>{% if order.customer %}{{ order.customer.name }}{% else %}<span class="text-body-secondary">Walk-in customer</span>{% endif %}</td>
+            <td>{{ order.created_by.get_username }}</td>
+            <td>{% include "sales/_status_badge.html" with status=order.status %}</td>
+            <td class="text-end">{{ order.item_count }}</td>
+            <td class="text-end text-nowrap">{{ order.order_total|inr }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "dashboard/_pagination.html" with label="Sales report pages" %}
+  <p class="small text-body-secondary">{{ page.paginator.count }} confirmed sale{{ page.paginator.count|pluralize }}</p>
+{% else %}
+  <div class="alert alert-light border">No sales were confirmed in this period.</div>
+{% endif %}
+{% endblock %}

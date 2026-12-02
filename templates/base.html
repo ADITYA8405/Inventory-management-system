@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Inventory Management{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.9/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="bg-body-tertiary">
+  {% block body %}{% endblock %}
+  <script src="{% static 'vendor/bootstrap-5.3.9/js/bootstrap.bundle.min.js' %}" defer></script>
+  <script src="{% static 'js/confirm.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

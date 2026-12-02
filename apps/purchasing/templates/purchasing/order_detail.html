@@ -1,0 +1,118 @@
+{% extends "layout.html" %}
+{% load money %}
+
+{% block title %}{{ order.number }} · Inventory Management{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'purchasing:purchase_order_list' %}">Purchase orders</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ order.number }}</li>
+  </ol>
+</nav>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">{{ order.number }}</h1>
+        {% include "purchasing/_status_badge.html" with status=order.status %}
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        {% if order.is_draft and perms.purchasing.change_purchaseorder %}
+          <a class="btn btn-outline-primary" href="{% url 'purchasing:purchase_order_edit' order.pk %}">Edit draft</a>
+          <form method="post" action="{% url 'purchasing:purchase_order_submit' order.pk %}"
+                data-confirm="Submit {{ order.number }} to {{ order.supplier.name }}? The supplier, items, quantities and prices will be locked.">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Submit order</button>
+          </form>
+        {% endif %}
+        {% if order.is_receivable and perms.purchasing.receive_purchaseorder %}
+          <a class="btn btn-success" href="{% url 'purchasing:purchase_order_receive' order.pk %}">Receive goods</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <dl class="row mb-0">
+      <dt class="col-sm-4 col-lg-3">Supplier</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.supplier.name }}{% if not order.supplier.is_active %} <span class="badge text-bg-secondary">Inactive supplier</span>{% endif %}</dd>
+      <dt class="col-sm-4 col-lg-3">Order date</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.order_date }}</dd>
+      <dt class="col-sm-4 col-lg-3">Expected date</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.expected_date|default:"—" }}</dd>
+      <dt class="col-sm-4 col-lg-3">Created by</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.created_by.get_username }}</dd>
+      <dt class="col-sm-4 col-lg-3">Notes</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.notes|linebreaksbr|default:"—" }}</dd>
+    </dl>
+  </div>
+</div>
+
+<h2 class="h5">Items</h2>
+{% if items %}
+  <div class="table-responsive">
+    <table class="table align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Product</th>
+          <th scope="col" class="text-end">Ordered</th>
+          <th scope="col" class="text-end">Received</th>
+          <th scope="col" class="text-end">Remaining</th>
+          <th scope="col" class="text-end">Unit cost</th>
+          <th scope="col" class="text-end">Line total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>{{ item.product.name }} <code class="small">{{ item.product.sku }}</code>{% if not item.product.is_active %} <span class="badge text-bg-secondary">Inactive product</span>{% endif %}</td>
+            <td class="text-end">{{ item.quantity_ordered }}</td>
+            <td class="text-end">{{ item.quantity_received }}</td>
+            <td class="text-end">{{ item.quantity_remaining }}</td>
+            <td class="text-end text-nowrap">{{ item.unit_cost|inr }}</td>
+            <td class="text-end text-nowrap">{{ item.line_total|inr }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="fw-semibold">
+          <td colspan="5" class="text-end">Order total</td>
+          <td class="text-end text-nowrap">{{ total|inr }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-light border">No items yet. Edit the draft to add products before submitting.</div>
+{% endif %}
+
+<h2 class="h5 mt-4">Receiving history</h2>
+{% if movements %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Received at</th>
+          <th scope="col">Product</th>
+          <th scope="col" class="text-end">Quantity</th>
+          <th scope="col">By</th>
+          <th scope="col">Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for movement in movements %}
+          <tr>
+            <td class="text-nowrap">{{ movement.created_at }}</td>
+            <td>{{ movement.product.name }}</td>
+            <td class="text-end">+{{ movement.quantity }}</td>
+            <td>{{ movement.created_by.get_username }}</td>
+            <td>{{ movement.notes|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="text-body-secondary">Nothing received yet.</p>
+{% endif %}
+{% endblock %}

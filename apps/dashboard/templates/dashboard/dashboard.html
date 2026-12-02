@@ -1,0 +1,143 @@
+{% extends "layout.html" %}
+{% load money %}
+
+{% block title %}Dashboard · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+  <h1 class="h3 mb-0">Dashboard</h1>
+  <div class="small text-body-secondary">
+    {{ user.get_username }} ·
+    {% if role_names %}
+      {% for role in role_names %}<span class="badge text-bg-secondary">{{ role }}</span>{% endfor %}
+    {% elif user.is_superuser %}
+      <span class="badge text-bg-dark">System superuser</span>
+    {% else %}
+      No role assigned. Contact an administrator.
+    {% endif %}
+    · {{ today|date:"l, j F Y" }}
+  </div>
+</div>
+
+{% if sales %}
+  <h2 class="h5">{% if sales_scope_all %}Confirmed sales (all employees){% else %}My confirmed sales{% endif %}</h2>
+  <p class="small text-body-secondary">By confirmation date ({{ time_zone }} time).</p>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+    {% include "dashboard/_stat_card.html" with label="Sales today" value=sales.today.count note=today|date:"j M Y" %}
+    {% include "dashboard/_stat_card.html" with label="Sales value today" value=sales.today.value|inr %}
+    {% include "dashboard/_stat_card.html" with label="Sales this month" value=sales.month.count note=today|date:"F Y" %}
+    {% include "dashboard/_stat_card.html" with label="Sales value this month" value=sales.month.value|inr %}
+  </div>
+{% endif %}
+
+{% if stock %}
+  <h2 class="h5">Stock</h2>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+    {% include "dashboard/_stat_card.html" with label="Active products" value=stock.products %}
+    {% include "dashboard/_stat_card.html" with label="Units in stock" value=stock.units %}
+    {% include "dashboard/_stat_card.html" with label="Low stock" value=stock.low_stock tone="warning" note="At or below threshold" %}
+    {% include "dashboard/_stat_card.html" with label="Out of stock" value=stock.out_of_stock tone="danger" %}
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  {% if sales %}
+    <section class="col-12 col-xl-6">
+      <div class="d-flex align-items-baseline justify-content-between">
+        <h2 class="h5">{% if sales_scope_all %}Recent sales{% else %}My recent sales{% endif %}</h2>
+        <a class="small" href="{% url 'dashboard:sales_report' %}">Sales report</a>
+      </div>
+      {% if recent_sales %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle bg-body">
+            <thead><tr><th scope="col">Number</th><th scope="col">Customer</th><th scope="col">Date</th>{% if sales_scope_all %}<th scope="col">By</th>{% endif %}<th scope="col" class="text-end">Total</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              {% for order in recent_sales %}
+                <tr>
+                  <td><a href="{% url 'sales:sales_order_detail' order.pk %}">{{ order.number }}</a></td>
+                  <td>{% if order.customer %}{{ order.customer.name }}{% else %}<span class="text-body-secondary">Walk-in</span>{% endif %}</td>
+                  <td class="text-nowrap">{{ order.order_date|date:"j M Y" }}</td>
+                  {% if sales_scope_all %}<td>{{ order.created_by.get_username }}</td>{% endif %}
+                  <td class="text-end text-nowrap">{{ order.order_total|inr }}</td>
+                  <td>{% include "sales/_status_badge.html" with status=order.status %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="alert alert-light border">No sales yet.</div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if recent_purchases is not None %}
+    <section class="col-12 col-xl-6">
+      <div class="d-flex align-items-baseline justify-content-between">
+        <h2 class="h5">Recent purchase orders</h2>
+        <a class="small" href="{% url 'dashboard:purchase_report' %}">Purchase report</a>
+      </div>
+      {% if recent_purchases %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle bg-body">
+            <thead><tr><th scope="col">Number</th><th scope="col">Supplier</th><th scope="col">Date</th><th scope="col" class="text-end">Ordered value</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              {% for order in recent_purchases %}
+                <tr>
+                  <td><a href="{% url 'purchasing:purchase_order_detail' order.pk %}">{{ order.number }}</a></td>
+                  <td>{{ order.supplier.name }}</td>
+                  <td class="text-nowrap">{{ order.order_date|date:"j M Y" }}</td>
+                  <td class="text-end text-nowrap">{{ order.ordered_value|inr }}</td>
+                  <td>{% include "purchasing/_status_badge.html" with status=order.status %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="alert alert-light border">No purchase orders yet.</div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if stock %}
+    <section class="col-12">
+      <div class="d-flex align-items-baseline justify-content-between">
+        <h2 class="h5">Needs restocking</h2>
+        <div class="small d-flex gap-3">
+          {% if attention %}<a href="{% url 'inventory:stock_list' %}?status=out_of_stock">All out of stock</a><a href="{% url 'inventory:stock_list' %}?status=low_stock">All low stock</a>{% endif %}
+          <a href="{% url 'inventory:stock_list' %}">Current stock</a>
+        </div>
+      </div>
+      {% if attention %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle bg-body">
+            <thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">Category</th><th scope="col" class="text-end">Available</th><th scope="col" class="text-end">Threshold</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              {% for product in attention %}
+                <tr>
+                  <td><a href="{% url 'inventory:stock_detail' product.pk %}">{{ product.name }}</a></td>
+                  <td><code>{{ product.sku }}</code></td>
+                  <td>{{ product.category.name }}</td>
+                  <td class="text-end">{{ product.stock_quantity }}</td>
+                  <td class="text-end">{{ product.low_stock_threshold }}</td>
+                  <td>{% include "inventory/_stock_status_badge.html" with status=product.stock_status %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% with shown=attention|length total=stock.low_stock|add:stock.out_of_stock %}
+          {% if total > shown %}<p class="small text-body-secondary">Showing {{ shown }} of {{ total }} products that need restocking.</p>{% endif %}
+        {% endwith %}
+      {% else %}
+        <div class="alert alert-light border">All active products are above their low-stock threshold.</div>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+
+{% if not sales and not stock and recent_purchases is None %}
+  <div class="alert alert-light border">Nothing to show yet. Ask an administrator to assign you a role.</div>
+{% endif %}
+{% endblock %}

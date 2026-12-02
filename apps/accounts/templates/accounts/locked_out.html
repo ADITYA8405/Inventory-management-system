@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% comment %}
+  Lockout page (django-axes, HTTP 429). Deliberately shows no username or
+  other submitted data, and reads the same whether or not the account exists.
+{% endcomment %}
+
+{% block title %}Too many attempts · Inventory Management{% endblock %}
+
+{% block body %}
+<main class="container min-vh-100 d-flex align-items-center justify-content-center py-5">
+  <div class="card shadow-sm w-100 auth-card">
+    <div class="card-body p-4">
+      <h1 class="h4 mb-3">Inventory Management</h1>
+      <div class="alert alert-warning" role="alert">
+        Too many failed sign-in attempts. Please try again in 15 minutes.
+      </div>
+      <a class="btn btn-outline-primary w-100" href="{% url 'login' %}">Back to sign in</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

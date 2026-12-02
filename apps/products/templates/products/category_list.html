@@ -1,0 +1,62 @@
+{% extends "products/layout.html" %}
+
+{% block title %}Categories · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 mb-0">Categories</h1>
+  {% if perms.products.add_category %}
+    <a class="btn btn-primary" href="{% url 'products:category_create' %}">Add category</a>
+  {% endif %}
+</div>
+
+{% if categories %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Description</th>
+          <th scope="col" class="text-end">Active products</th>
+          <th scope="col">Status</th>
+          {% if perms.products.change_category %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for category in categories %}
+          <tr>
+            <td><a href="{% url 'products:product_list' %}?category={{ category.pk }}">{{ category.name }}</a></td>
+            <td class="text-body-secondary">{{ category.description|truncatechars:80|default:"—" }}</td>
+            <td class="text-end">{{ category.active_product_count }}</td>
+            <td>{% include "products/_status_badge.html" with active=category.is_active %}</td>
+            {% if perms.products.change_category %}
+              <td class="text-end">
+                <div class="d-inline-flex gap-2">
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'products:category_edit' category.pk %}">Edit</a>
+                  {% if category.is_active %}
+                    {% if category.active_product_count %}
+                      {# Enforced server-side too; this only explains why up front. #}
+                      <span class="d-inline-block" tabindex="0"
+                            title="Deactivate or move its {{ category.active_product_count }} active product{{ category.active_product_count|pluralize }} first.">
+                        <button type="button" class="btn btn-sm btn-outline-danger" disabled>Deactivate</button>
+                      </span>
+                    {% else %}
+                      <form method="post" action="{% url 'products:category_deactivate' category.pk %}"
+                            data-confirm="Deactivate “{{ category.name }}”? It can't be chosen for new products.">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-light border">No categories yet.</div>
+{% endif %}
+{% endblock %}

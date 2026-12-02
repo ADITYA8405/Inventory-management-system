@@ -1,0 +1,55 @@
+{% extends "products/layout.html" %}
+{% load money %}
+
+{% block title %}{{ product.name }} · Inventory Management{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">Products</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ product.sku }}</li>
+  </ol>
+</nav>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">{{ product.name }}</h1>
+        <code>{{ product.sku }}</code> {% include "products/_status_badge.html" with active=product.is_active %}
+      </div>
+      {% if perms.products.change_product %}
+        <div class="d-flex gap-2">
+          <a class="btn btn-outline-primary" href="{% url 'products:product_edit' product.pk %}">Edit</a>
+          {% if product.is_active %}
+            <form method="post" action="{% url 'products:product_deactivate' product.pk %}"
+                  data-confirm="Deactivate “{{ product.name }}”? It will no longer be available for sale.">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger">Deactivate</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <dl class="row mb-0">
+      <dt class="col-sm-4 col-lg-3">Category</dt>
+      <dd class="col-sm-8 col-lg-9">{{ product.category.name }}{% if not product.category.is_active %} <span class="badge text-bg-secondary">Inactive category</span>{% endif %}</dd>
+      <dt class="col-sm-4 col-lg-3">Selling price</dt>
+      <dd class="col-sm-8 col-lg-9">{{ product.selling_price|inr }}</dd>
+      {% if show_cost_price %}
+        <dt class="col-sm-4 col-lg-3">Cost price</dt>
+        <dd class="col-sm-8 col-lg-9">{{ product.cost_price|inr }}</dd>
+      {% endif %}
+      <dt class="col-sm-4 col-lg-3">In stock</dt>
+      <dd class="col-sm-8 col-lg-9">{{ product.stock_quantity }} <a class="small ms-1" href="{% url 'inventory:stock_detail' product.pk %}">Stock details</a></dd>
+      <dt class="col-sm-4 col-lg-3">Low stock threshold</dt>
+      <dd class="col-sm-8 col-lg-9">{{ product.low_stock_threshold }}</dd>
+      <dt class="col-sm-4 col-lg-3">Description</dt>
+      <dd class="col-sm-8 col-lg-9">{{ product.description|linebreaksbr|default:"—" }}</dd>
+      <dt class="col-sm-4 col-lg-3">Last updated</dt>
+      <dd class="col-sm-8 col-lg-9">{{ product.updated_at }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

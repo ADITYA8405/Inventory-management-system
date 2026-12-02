@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+
+{% block title %}Receive {{ order.number }} · Inventory Management{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'purchasing:purchase_order_list' %}">Purchase orders</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'purchasing:purchase_order_detail' order.pk %}">{{ order.number }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Receive</li>
+  </ol>
+</nav>
+
+<h1 class="h3 mb-1">Receive goods: {{ order.number }}</h1>
+<p class="text-body-secondary">{{ order.supplier.name }} · {% include "purchasing/_status_badge.html" with status=order.status %}</p>
+
+{% if form.non_field_errors %}
+  <div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+{% endif %}
+
+<form method="post" class="card card-body shadow-sm" novalidate
+      data-confirm="Record this receipt? Stock will increase by the quantities entered.">
+  {% csrf_token %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Product</th>
+          <th scope="col" class="text-end">Ordered</th>
+          <th scope="col" class="text-end">Previously received</th>
+          <th scope="col" class="text-end">Remaining</th>
+          <th scope="col" class="text-end" style="width: 10rem;">Receive now</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item, field in form.rows %}
+          <tr>
+            <td>{{ item.product.name }} <code class="small">{{ item.product.sku }}</code></td>
+            <td class="text-end">{{ item.quantity_ordered }}</td>
+            <td class="text-end">{{ item.quantity_received }}</td>
+            <td class="text-end">{{ item.quantity_remaining }}</td>
+            <td class="text-end">
+              {% if field %}
+                <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{% for e in field.errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+              {% else %}
+                <span class="badge text-bg-success">Complete</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_form_field.html" with field=form.notes %}
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-success">Record receipt</button>
+    <a class="btn btn-link" href="{% url 'purchasing:purchase_order_detail' order.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

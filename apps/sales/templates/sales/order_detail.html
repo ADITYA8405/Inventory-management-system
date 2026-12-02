@@ -1,0 +1,133 @@
+{% extends "layout.html" %}
+{% load money %}
+
+{% block title %}{{ order.number }} · Inventory Management{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'sales:sales_order_list' %}">Sales orders</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ order.number }}</li>
+  </ol>
+</nav>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">{{ order.number }}</h1>
+        {% include "sales/_status_badge.html" with status=order.status %}
+      </div>
+      <div class="d-flex flex-wrap align-items-start gap-2">
+        {% if can_edit %}
+          <a class="btn btn-outline-primary" href="{% url 'sales:sales_order_edit' order.pk %}">Edit draft</a>
+        {% endif %}
+        {% if can_confirm %}
+          <form method="post" action="{% url 'sales:sales_order_confirm' order.pk %}"
+                data-confirm="Confirm {{ order.number }}? Stock will be deducted and the order can no longer be edited.">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">Confirm sale</button>
+          </form>
+        {% endif %}
+        {% if can_cancel %}
+          <form method="post" action="{% url 'sales:sales_order_cancel' order.pk %}" class="d-flex gap-2"
+                data-confirm="{% if order.is_confirmed %}Cancel confirmed sale {{ order.number }}? Its stock will be restored.{% else %}Cancel draft {{ order.number }}? Stock is not affected.{% endif %}">
+            {% csrf_token %}
+            {% if order.is_confirmed %}
+              <label class="visually-hidden" for="{{ cancel_form.reason.id_for_label }}">Cancellation reason</label>
+              {{ cancel_form.reason }}
+            {% endif %}
+            <button type="submit" class="btn btn-outline-danger text-nowrap">{% if order.is_confirmed %}Cancel sale{% else %}Cancel draft{% endif %}</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <dl class="row mb-0">
+      <dt class="col-sm-4 col-lg-3">Customer</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.customer_name }}{% if order.customer and not order.customer.is_active %} <span class="badge text-bg-secondary">Inactive customer</span>{% endif %}</dd>
+      <dt class="col-sm-4 col-lg-3">Order date</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.order_date }}</dd>
+      <dt class="col-sm-4 col-lg-3">Created by</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.created_by.get_username }}</dd>
+      {% if order.confirmed_at %}
+        <dt class="col-sm-4 col-lg-3">Confirmed</dt>
+        <dd class="col-sm-8 col-lg-9">{{ order.confirmed_at }} by {{ order.confirmed_by.get_username }}</dd>
+      {% endif %}
+      {% if order.cancelled_at %}
+        <dt class="col-sm-4 col-lg-3">Cancelled</dt>
+        <dd class="col-sm-8 col-lg-9">{{ order.cancelled_at }} by {{ order.cancelled_by.get_username }}</dd>
+      {% endif %}
+      <dt class="col-sm-4 col-lg-3">Notes</dt>
+      <dd class="col-sm-8 col-lg-9">{{ order.notes|linebreaksbr|default:"—" }}</dd>
+    </dl>
+  </div>
+</div>
+
+<h2 class="h5">Items</h2>
+{% if items %}
+  <div class="table-responsive">
+    <table class="table align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Product</th>
+          <th scope="col" class="text-end">Quantity</th>
+          {% if order.is_draft %}<th scope="col" class="text-end">In stock now</th>{% endif %}
+          <th scope="col" class="text-end">Unit price</th>
+          <th scope="col" class="text-end">Line total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>{{ item.product.name }} <code class="small">{{ item.product.sku }}</code>{% if order.is_draft and not item.product.is_active %} <span class="badge text-bg-danger">Inactive: remove before confirming</span>{% endif %}</td>
+            <td class="text-end">{{ item.quantity }}</td>
+            {% if order.is_draft %}
+              <td class="text-end{% if item.short %} text-danger fw-semibold{% endif %}">{{ item.available }}{% if item.short %} <span class="badge text-bg-danger">Short</span>{% endif %}</td>
+            {% endif %}
+            <td class="text-end text-nowrap">{{ item.unit_price|inr }}</td>
+            <td class="text-end text-nowrap">{{ item.line_total|inr }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="fw-semibold">
+          <td colspan="{% if order.is_draft %}4{% else %}3{% endif %}" class="text-end">Order total</td>
+          <td class="text-end text-nowrap">{{ total|inr }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% if order.is_draft %}<p class="small text-body-secondary">Prices are the selling prices when each line was last saved. Stock is checked again, and deducted, when the sale is confirmed.</p>{% endif %}
+{% else %}
+  <div class="alert alert-light border">No items yet. Edit the draft to add products before confirming.</div>
+{% endif %}
+
+{% if movements %}
+  <h2 class="h5 mt-4">Stock movements</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Type</th>
+          <th scope="col">Product</th>
+          <th scope="col" class="text-end">Quantity</th>
+          <th scope="col">By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for movement in movements %}
+          <tr>
+            <td class="text-nowrap">{{ movement.created_at }}</td>
+            <td>{{ movement.get_movement_type_display }}</td>
+            <td>{{ movement.product.name }}</td>
+            <td class="text-end">{{ movement.signed_quantity|stringformat:"+d" }}</td>
+            <td>{{ movement.created_by.get_username }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

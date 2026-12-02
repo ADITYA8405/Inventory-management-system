@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+
+{% block title %}Adjust stock · {{ product.name }} · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 40rem;">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'inventory:stock_list' %}">Inventory</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'inventory:stock_detail' product.pk %}">{{ product.sku }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Adjust</li>
+    </ol>
+  </nav>
+
+  <h1 class="h3 mb-3">Adjust stock: {{ product.name }}</h1>
+
+  <div class="card card-body shadow-sm mb-3">
+    {% include "inventory/_stock_summary.html" %}
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+  {% endif %}
+
+  <form method="post" class="card card-body shadow-sm" novalidate
+        data-confirm="Apply this stock adjustment to “{{ product.name }}” (currently {{ product.stock_quantity }} in stock)?">
+    {% csrf_token %}
+    {{ form.expected_quantity }}
+    <div class="row">
+      <div class="col-sm-7">{% include "_form_field.html" with field=form.direction %}</div>
+      <div class="col-sm-5">{% include "_form_field.html" with field=form.quantity %}</div>
+    </div>
+    {% include "_form_field.html" with field=form.reason %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Apply adjustment</button>
+      <a class="btn btn-link" href="{% url 'inventory:stock_detail' product.pk %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

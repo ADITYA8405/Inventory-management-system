@@ -1,0 +1,33 @@
+{% extends "products/layout.html" %}
+
+{% block title %}{% if product %}Edit {{ product.name }}{% else %}Add product{% endif %} · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 44rem;">
+  <h1 class="h3 mb-3">{% if product %}Edit product{% else %}Add product{% endif %}</h1>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+  {% endif %}
+
+  <form method="post" class="card card-body shadow-sm" novalidate>
+    {% csrf_token %}
+    <div class="row">
+      <div class="col-md-8">{% include "_form_field.html" with field=form.name %}</div>
+      <div class="col-md-4">{% include "_form_field.html" with field=form.sku %}</div>
+    </div>
+    {% include "_form_field.html" with field=form.category %}
+    {% include "_form_field.html" with field=form.description %}
+    <div class="row">
+      <div class="col-sm-4">{% include "_form_field.html" with field=form.cost_price %}</div>
+      <div class="col-sm-4">{% include "_form_field.html" with field=form.selling_price %}</div>
+      <div class="col-sm-4">{% include "_form_field.html" with field=form.low_stock_threshold %}</div>
+    </div>
+    {% include "_form_field.html" with field=form.is_active %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a class="btn btn-link" href="{% if product %}{% url 'products:product_detail' product.pk %}{% else %}{% url 'products:product_list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

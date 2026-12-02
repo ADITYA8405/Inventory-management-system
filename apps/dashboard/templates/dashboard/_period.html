@@ -1,0 +1,1 @@
+{% if period.start and period.end %}{% if period.start == period.end %}{{ period.start|date:"j M Y" }}{% else %}{{ period.start|date:"j M Y" }} – {{ period.end|date:"j M Y" }}{% endif %}{% elif period.start %}From {{ period.start|date:"j M Y" }}{% elif period.end %}Up to {{ period.end|date:"j M Y" }}{% else %}All dates{% endif %}

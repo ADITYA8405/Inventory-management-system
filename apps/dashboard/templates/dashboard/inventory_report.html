@@ -1,0 +1,81 @@
+{% extends "layout.html" %}
+
+{% block title %}Inventory report · Inventory Management{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h1 class="h3 mb-1">Inventory report</h1>
+  <p class="text-body-secondary small mb-0">
+    Active products, out-of-stock and low-stock first. Low stock means at or below the product's threshold;
+    products never received count as zero.
+  </p>
+</div>
+
+<form method="get" class="card card-body shadow-sm mb-3" role="search">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md">
+      <label class="form-label small mb-1" for="q">Search</label>
+      <input type="search" class="form-control" id="q" name="q" value="{{ filters.query }}" maxlength="100" placeholder="Name or SKU">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label small mb-1" for="category">Category</label>
+      <select class="form-select" id="category" name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}<option value="{{ category.pk }}"{% if category.pk == filters.category_id %} selected{% endif %}>{{ category.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small mb-1" for="status">Stock status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="">All stock levels</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if value == filters.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-auto d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Apply</button>
+      {% if filters.active %}<a class="btn btn-link" href="{{ request.path }}">Reset</a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="row row-cols-2 row-cols-lg-5 g-3 mb-3">
+  {% include "dashboard/_stat_card.html" with label="Products" value=summary.products %}
+  {% include "dashboard/_stat_card.html" with label="Units in stock" value=summary.units %}
+  {% include "dashboard/_stat_card.html" with label="In stock" value=summary.in_stock tone="success" %}
+  {% include "dashboard/_stat_card.html" with label="Low stock" value=summary.low_stock tone="warning" %}
+  {% include "dashboard/_stat_card.html" with label="Out of stock" value=summary.out_of_stock tone="danger" %}
+</div>
+
+{% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle bg-body">
+      <thead>
+        <tr>
+          <th scope="col">Product</th>
+          <th scope="col">SKU</th>
+          <th scope="col">Category</th>
+          <th scope="col" class="text-end">Current quantity</th>
+          <th scope="col" class="text-end">Low-stock threshold</th>
+          <th scope="col">Stock status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in page.object_list %}
+          <tr{% if product.stock_status == "out_of_stock" %} class="table-danger"{% elif product.stock_status == "low_stock" %} class="table-warning"{% endif %}>
+            <td><a href="{% url 'inventory:stock_detail' product.pk %}">{{ product.name }}</a></td>
+            <td><code>{{ product.sku }}</code></td>
+            <td>{{ product.category.name }}</td>
+            <td class="text-end">{{ product.stock_quantity }}</td>
+            <td class="text-end">{{ product.low_stock_threshold }}</td>
+            <td>{% include "inventory/_stock_status_badge.html" with status=product.stock_status %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "dashboard/_pagination.html" with label="Inventory report pages" %}
+  <p class="small text-body-secondary">{{ page.paginator.count }} product{{ page.paginator.count|pluralize }}</p>
+{% else %}
+  <div class="alert alert-light border">No products match these filters.</div>
+{% endif %}
+{% endblock %}
